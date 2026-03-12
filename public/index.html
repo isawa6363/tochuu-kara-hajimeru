@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>とちゅうからはじめる</title>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0c0400;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:'DotGothic16',monospace;color:#f0e8c8;overflow:hidden;}
+    #wrap{position:relative;width:640px;border:3px solid #7a5a20;box-shadow:0 0 40px rgba(200,140,0,0.2);}
+    #stats{display:flex;justify-content:space-between;align-items:center;background:#000;border-bottom:2px solid #4a3810;padding:5px 14px;font-size:13px;}
+    .sl{display:flex;gap:12px;align-items:baseline;}
+    .lbl{font-size:10px;color:#6a5038}.val{color:#ffd700}
+    #s-title{color:#aa8830;font-size:11px;letter-spacing:2px}
+    canvas{display:block}
+    #dlg{position:absolute;bottom:0;left:0;right:0;height:128px;background:#000;border-top:3px solid #f0e8c8;padding:10px 16px 8px;display:none;flex-direction:column;z-index:5;}
+    #dlg.show{display:flex}
+    #dlg-speaker{font-size:12px;color:#ffd700;margin-bottom:6px;min-height:16px}
+    #dlg-text{font-size:14px;color:#f0e8c8;line-height:1.75;flex:1}
+    #dlg-foot{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+    #dlg-load{font-size:11px;color:#6a5038}
+    #dlg-cur{color:#f0e8c8;font-size:13px;animation:blink .6s step-end infinite}
+    @keyframes blink{50%{opacity:0}}
+    #title{position:absolute;inset:0;background:#0c0400;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20;}
+    #t-sub{font-size:11px;color:#6a5038;letter-spacing:4px}
+    #t-main{font-size:26px;color:#ffd700;text-shadow:2px 2px 0 #7a4400;letter-spacing:1px}
+    #t-art{font-size:11px;color:#aa6633;line-height:1.9;text-align:center}
+    #t-desc{font-size:12px;color:#8a7050;line-height:2.4;text-align:center}
+    #t-btn{font-family:'DotGothic16',monospace;font-size:13px;color:#58ee58;border:2px solid #58ee58;padding:10px 24px;background:transparent;cursor:pointer;animation:blink 1s step-end infinite;}
+    #t-btn:hover{background:rgba(88,238,88,.1);animation:none}
+    #t-btn:disabled{opacity:.4;animation:none;cursor:default}
+    #t-load{font-size:11px;color:#6a5038;min-height:16px}
+    #end{position:absolute;inset:0;background:rgba(0,0,0,.93);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:30;text-align:center;padding:24px;}
+    #end.show{display:flex}
+    #e-title{font-size:20px;text-shadow:2px 2px 0 currentColor}
+    #e-title.win{color:#ffd700}#e-title.lose{color:#ff5555}
+    #e-score{font-size:15px;color:#f0e8c8}
+    #e-stats{font-size:11px;color:#6a5038;line-height:2.8;border:1px solid #4a3810;padding:10px 20px}
+    #e-comment{font-size:12px;color:#88ddcc;max-width:380px;line-height:2}
+    #e-btn{font-family:'DotGothic16',monospace;font-size:13px;color:#58ee58;border:2px solid #58ee58;padding:10px 24px;background:transparent;cursor:pointer;margin-top:6px;}
+    #e-btn:hover{background:rgba(88,238,88,.1)}
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stats">
+    <div class="sl"><span class="lbl">スコア</span><span class="val" id="s-score">1000</span><span class="lbl">かべ</span><span class="val" id="s-walls">0</span></div>
+    <span id="s-title">★ スキップ村 ★</span>
+    <div class="sl"><span class="lbl">ターン</span><span class="val" id="s-turns">0/60</span></div>
+  </div>
+  <canvas id="cv" width="640" height="480"></canvas>
+  <div id="dlg">
+    <div id="dlg-speaker"></div>
+    <div id="dlg-text"></div>
+    <div id="dlg-foot"><div id="dlg-load">▶ こうどうを かいせき中...</div><div id="dlg-cur">▼</div></div>
+  </div>
+  <div id="title">
+    <div id="t-sub">～ ファンタジー RPG ～</div>
+    <div id="t-main">とちゅうからはじめる</div>
+<pre id="t-art">   ／￣￣￣＼
+  ｜ ＾　＾ ｜   まえの ゆうしゃが
+  ｜　 ω　 ｜   めちゃくちゃに した
+   ＼＿＿＿／   むらへ ようこそ
+  ／／／／／／</pre>
+    <div id="t-desc">まえの ゆうしゃが のこした あとを たどれ。<br>なぜ くずれているかは <span style="color:#ffaa44">じぶんで きづけ</span>。</div>
+    <button id="t-btn" onclick="startGame()">[ ぼうけんを はじめる ]</button>
+    <div id="t-load">&nbsp;</div>
+  </div>
+  <div id="end">
+    <div id="e-title">クエスト しっぱい</div>
+    <div id="e-score">さいしゅうスコア: 0</div>
+    <div id="e-stats"></div>
+    <div id="e-comment"></div>
+    <button id="e-btn" onclick="location.reload()">[ もういちど あそぶ ]</button>
+  </div>
+</div>
+<script>
+const TILE=40,MW=16,MH=12;
+const T={WALL:0,GRASS:1,PATH:2,BUILD:3,CAVE:4,TREE:5,WELL:6};
+const MAP=[
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  [0,5,5,1,1,1,1,1,1,1,1,1,5,5,5,0],
+  [0,5,3,1,3,1,3,1,3,1,1,1,1,5,5,0],
+  [0,5,3,1,3,1,3,1,3,1,1,1,1,5,5,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,1,1,6,1,1,1,1,1,1,1,1,1,1,1,0],
+  [1,1,1,1,1,1,1,1,1,1,1,1,4,4,4,0],
+  [0,1,1,1,1,1,1,1,1,1,1,1,4,4,4,0],
+  [0,5,3,1,3,1,1,1,1,1,3,1,1,5,5,0],
+  [0,5,3,1,3,1,1,1,1,1,3,1,1,5,5,0],
+  [0,5,1,1,1,1,1,1,1,1,1,1,1,5,5,0],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+];
+let sessionId=null,score=1000,turns=0,maxTurns=60,wallHits=0;
+let gameStarted=false,gameOver=false,npcs=[],pendingEnd=null;
+const player={x:1,y:6,px:40,py:240,facing:'right',walkFrame:0};
+let dlgActive=false,dlgLoading=false,dlgTyping=false,dlgWaiting=false;
+let dlgText='',dlgTyped=0,typingTmr=null;
+const keys={up:0,down:0,left:0,right:0};
+let actionDown=false,moveTimer=0,lastT=0;
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+
+function drawGrass(x,y){
+  ctx.fillStyle='#286028';ctx.fillRect(x,y,TILE,TILE);
+  ctx.fillStyle='#327832';
+  [[3,3],[14,9],[27,5],[9,22],[32,19],[19,31],[7,15],[35,28]].forEach(([a,b])=>ctx.fillRect(x+a,y+b,3,2));
+}
+function drawWall(x,y){
+  ctx.fillStyle='#2a1c10';ctx.fillRect(x,y,TILE,TILE);
+  ctx.fillStyle='#3a2818';
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++)if((r+c)%2===0)ctx.fillRect(x+c*10+1,y+r*10+1,8,8);
+}
+function drawBuild(x,y,tx,ty){
+  ctx.fillStyle='#6a4020';ctx.fillRect(x,y,TILE,TILE);
+  ctx.fillStyle='#7a5030';ctx.fillRect(x+2,y+2,TILE-4,TILE-4);
+  const below=MAP[ty+1]&&MAP[ty+1][tx]===T.BUILD;
+  if(!below){
+    ctx.fillStyle='#1a1008';ctx.fillRect(x+10,y+8,20,14);
+    ctx.fillStyle='#ffcc44';ctx.fillRect(x+11,y+9,8,12);ctx.fillRect(x+21,y+9,8,12);
+  }
+  const above=MAP[ty-1]&&MAP[ty-1][tx]===T.BUILD;
+  if(!above){
+    ctx.fillStyle='#881818';
+    ctx.beginPath();ctx.moveTo(x-4,y+1);ctx.lineTo(x+TILE/2,y-14);ctx.lineTo(x+TILE+4,y+1);ctx.fill();
+    ctx.fillStyle='#aa2020';
+    ctx.beginPath();ctx.moveTo(x+TILE/2-5,y-11);ctx.lineTo(x+TILE/2,y-14);ctx.lineTo(x+TILE/2+5,y-11);ctx.closePath();ctx.fill();
+  }
+}
+function drawCave(x,y){
+  ctx.fillStyle='#141010';ctx.fillRect(x,y,TILE,TILE);
+  ctx.fillStyle='#302020';ctx.fillRect(x,y,6,TILE);ctx.fillRect(x+TILE-6,y,6,TILE);
+  ctx.fillStyle='#080404';
+  ctx.beginPath();ctx.ellipse(x+TILE/2,y+TILE/2+4,13,15,0,0,Math.PI*2);ctx.fill();
+}
+function drawTree(x,y){
+  ctx.fillStyle='#1a3818';ctx.fillRect(x,y,TILE,TILE);
+  ctx.fillStyle='#245828';ctx.fillRect(x+6,y+4,28,20);
+  ctx.fillStyle='#1e4a20';ctx.fillRect(x+10,y+2,20,8);
+  ctx.fillStyle='#5a3818';ctx.fillRect(x+16,y+22,8,14);
+}
+function drawWell(x,y){
+  drawGrass(x,y);
+  ctx.fillStyle='#6a4020';ctx.fillRect(x+8,y+14,24,16);
+  ctx.fillStyle='#4a2c12';ctx.fillRect(x+10,y+16,20,12);
+  ctx.fillStyle='#88aacc';ctx.fillRect(x+12,y+18,16,8);
+  ctx.fillStyle='#6a4020';ctx.fillRect(x+8,y+8,4,8);ctx.fillRect(x+28,y+8,4,8);ctx.fillRect(x+8,y+7,24,3);
+}
+function drawMap(){
+  for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){
+    const t=MAP[ty][tx],x=tx*TILE,y=ty*TILE;
+    if(t===T.WALL)drawWall(x,y);
+    else if(t===T.GRASS)drawGrass(x,y);
+    else if(t===T.BUILD)drawBuild(x,y,tx,ty);
+    else if(t===T.CAVE)drawCave(x,y);
+    else if(t===T.TREE)drawTree(x,y);
+    else if(t===T.WELL)drawWell(x,y);
+    else{ctx.fillStyle='#786040';ctx.fillRect(x,y,TILE,TILE);ctx.fillStyle='#8a7050';ctx.fillRect(x+1,y+1,TILE-2,TILE-2);}
+  }
+  ctx.font='10px DotGothic16';
+  ctx.fillStyle='#ffd700';ctx.fillText('ぶきや',2*TILE+6,2*TILE-3);ctx.fillText('ぶきや',4*TILE+6,2*TILE-3);ctx.fillText('やどや',6*TILE+6,2*TILE-3);
+  ctx.fillStyle='#cc88ff';ctx.fillText('けんじゃのいえ',2*TILE+2,8*TILE-3);
+  ctx.fillStyle='#886644';ctx.fillText('ドラゴンのほらあな',10*TILE+4,6*TILE-3);
+  ctx.fillStyle='#88aacc';ctx.fillText('いど',3*TILE+8,5*TILE-3);
+  ctx.fillStyle='#58ee58';ctx.font='11px DotGothic16';ctx.fillText('←むらいりぐち',0,6*TILE+26);
+}
+function drawSprite(px,py,c,facing,wf,isPlayer){
+  const x=Math.round(px),y=Math.round(py);
+  ctx.fillStyle='rgba(0,0,0,0.22)';ctx.beginPath();ctx.ellipse(x+16,y+36,10,4,0,0,Math.PI*2);ctx.fill();
+  const leg=Math.sin(wf*0.5)*3;
+  ctx.fillStyle=c.pants;ctx.fillRect(x+9,y+22,6,12);ctx.fillRect(x+17,y+22,6,12);
+  ctx.fillStyle=c.shoes||'#1a1008';ctx.fillRect(x+8,y+32-leg,7,5);ctx.fillRect(x+17,y+32+leg,7,5);
+  ctx.fillStyle=c.body;ctx.fillRect(x+8,y+12,16,12);
+  const arm=Math.cos(wf*0.5)*2;
+  ctx.fillRect(x+3,y+13+arm,6,9);ctx.fillRect(x+23,y+13-arm,6,9);
+  ctx.fillStyle='#ffcc99';ctx.fillRect(x+3,y+21+arm,6,4);ctx.fillRect(x+23,y+21-arm,6,4);
+  ctx.fillRect(x+14,y+9,4,4);ctx.fillRect(x+10,y+1,12,11);
+  ctx.fillStyle=c.hair;ctx.fillRect(x+10,y+1,12,4);ctx.fillRect(x+10,y+1,2,9);
+  if(facing==='up')ctx.fillRect(x+20,y+1,2,9);
+  ctx.fillStyle='#1a1008';
+  if(facing==='left'){ctx.fillRect(x+11,y+5,2,2);ctx.fillRect(x+14,y+5,2,2);}
+  else if(facing==='right'){ctx.fillRect(x+18,y+5,2,2);ctx.fillRect(x+21,y+5,2,2);}
+  else if(facing==='down'){ctx.fillRect(x+12,y+6,2,2);ctx.fillRect(x+18,y+6,2,2);}
+  else{ctx.fillRect(x+12,y+4,2,2);ctx.fillRect(x+18,y+4,2,2);}
+  if(c.extra==='staff'){ctx.fillStyle='#8a5030';ctx.fillRect(x+26,y+8,3,28);ctx.fillStyle='#aa44aa';ctx.fillRect(x+25,y+6,5,5);}
+  if(isPlayer){ctx.fillStyle='#ffd700';ctx.font='bold 11px DotGothic16';ctx.fillText('★',x+12,y-2);}
+}
+const CC={
+  player:    {hair:'#3a1800',body:'#2244aa',pants:'#1a3080',shoes:'#1a1008'},
+  blacksmith:{hair:'#1a1008',body:'#aa4422',pants:'#3a2010',shoes:'#1a0800'},
+  sage:      {hair:'#d0c880',body:'#6030aa',pants:'#3a1a6a',shoes:'#1a0820',extra:'staff'},
+  innkeeper: {hair:'#7a4018',body:'#cc9920',pants:'#5a3010',shoes:'#1a1008'},
+  guard:     {hair:'#1a1008',body:'#6a6a80',pants:'#4a4a60',shoes:'#1a1008'},
+  v1:        {hair:'#6a2808',body:'#4a8840',pants:'#2a5828',shoes:'#1a1008'},
+  v2:        {hair:'#c09030',body:'#cc4444',pants:'#5a1818',shoes:'#1a0808'},
+};
+function initNPCs(names){
+  npcs=[
+    {id:'blacksmith',name:names.blacksmith||'田中',x:3,y:4,px:3*TILE,py:4*TILE,facing:'down',col:CC.blacksmith,wf:0,ptrl:[{x:3,y:4},{x:4,y:4},{x:3,y:4}],pi:0,pt:0},
+    {id:'innkeeper', name:names.innkeeper||'佐藤', x:7,y:4,px:7*TILE,py:4*TILE,facing:'left',col:CC.innkeeper,wf:0,ptrl:[{x:7,y:4},{x:7,y:4}],pi:0,pt:0},
+    {id:'sage',      name:names.sage||'鈴木',   x:4,y:10,px:4*TILE,py:10*TILE,facing:'right',col:CC.sage,wf:0,ptrl:[{x:4,y:10},{x:5,y:10},{x:4,y:10}],pi:0,pt:0},
+    {id:'guard',     name:names.guard||'山田',    x:2,y:6,px:2*TILE,py:6*TILE,facing:'right',col:CC.guard,wf:0,ptrl:[{x:2,y:6},{x:3,y:6},{x:2,y:6}],pi:0,pt:0},
+    {id:'v1',name:'伊藤',x:6,y:5,px:6*TILE,py:5*TILE,facing:'down',col:CC.v1,wf:0,ptrl:[{x:6,y:5},{x:7,y:5},{x:7,y:6},{x:6,y:6},{x:6,y:5}],pi:0,pt:0},
+    {id:'v2',name:'渡辺',x:10,y:7,px:10*TILE,py:7*TILE,facing:'left',col:CC.v2,wf:0,ptrl:[{x:10,y:7},{x:9,y:7},{x:10,y:7}],pi:0,pt:0},
+  ];
+}
+function canMove(tx,ty){
+  if(tx<0||tx>=MW||ty<0||ty>=MH)return false;
+  const t=MAP[ty][tx];
+  if(t===T.WALL||t===T.TREE||t===T.BUILD)return false;
+  if(npcs.some(n=>n.x===tx&&n.y===ty))return false;
+  return true;
+}
+function frontTile(){
+  const d={up:{x:player.x,y:player.y-1},down:{x:player.x,y:player.y+1},left:{x:player.x-1,y:player.y},right:{x:player.x+1,y:player.y}};
+  return d[player.facing];
+}
+function nearNPC(){
+  const f=frontTile();
+  return npcs.find(n=>n.x===f.x&&n.y===f.y)||npcs.find(n=>n.x===player.x&&n.y===player.y);
+}
+function nearSpecial(){
+  const f=frontTile();
+  const ft=MAP[f.y]?.[f.x],pt=MAP[player.y]?.[player.x];
+  if(ft===T.CAVE||pt===T.CAVE)return'cave';
+  if(ft===T.WELL)return'well';
+  return null;
+}
+const dlgEl=document.getElementById('dlg');
+const dlgSpk=document.getElementById('dlg-speaker');
+const dlgTxt=document.getElementById('dlg-text');
+const dlgLoad=document.getElementById('dlg-load');
+const dlgCur=document.getElementById('dlg-cur');
+function showLoading(spk){
+  dlgEl.classList.add('show');dlgSpk.textContent=spk?`【${spk}】`:'';
+  dlgTxt.textContent='';dlgLoad.style.display='block';dlgCur.style.display='none';
+  dlgActive=true;dlgLoading=true;dlgWaiting=false;
+}
+function showText(text,spk){
+  dlgLoad.style.display='none';dlgSpk.textContent=spk?`【${spk}】`:'【ナレーター】';
+  dlgTxt.textContent='';dlgCur.style.display='none';
+  dlgLoading=false;dlgTyping=true;dlgTyped=0;dlgText=text;typeNext();
+}
+function typeNext(){
+  if(dlgTyped>=dlgText.length){dlgTyping=false;dlgWaiting=true;dlgCur.style.display='block';return;}
+  dlgTxt.textContent=dlgText.slice(0,++dlgTyped);typingTmr=setTimeout(typeNext,30);
+}
+function skipType(){
+  if(typingTmr)clearTimeout(typingTmr);
+  dlgTyping=false;dlgTyped=dlgText.length;dlgTxt.textContent=dlgText;dlgWaiting=true;dlgCur.style.display='block';
+}
+function closeDlg(){
+  if(typingTmr)clearTimeout(typingTmr);
+  dlgEl.classList.remove('show');dlgActive=dlgLoading=dlgTyping=dlgWaiting=false;
+}
+async function sendAction(action,speaker){
+  showLoading(speaker);
+  try{
+    const res=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId,action})});
+    const d=await res.json();
+    if(!res.ok)throw new Error(d.error||'エラー');
+    score=d.score;turns=d.turns;maxTurns=d.maxTurns;
+    document.getElementById('s-score').textContent=score;
+    document.getElementById('s-turns').textContent=`${turns}/${maxTurns}`;
+    if(d.wallHit){wallHits++;document.getElementById('s-walls').textContent=wallHits;}
+    showText(d.narrative,speaker);
+    if(d.gameOver||d.win)pendingEnd=d;
+  }catch(e){showText('なにかが うまく いかなかった。もういちど ためしてみよう。',null);}
+}
+document.addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();
+  if(e.key==='ArrowUp'||e.key==='w')keys.up=1;
+  if(e.key==='ArrowDown'||e.key==='s')keys.down=1;
+  if(e.key==='ArrowLeft'||e.key==='a')keys.left=1;
+  if(e.key==='ArrowRight'||e.key==='d')keys.right=1;
+  if((e.key===' '||e.key==='Enter'||e.key==='z')&&!actionDown){actionDown=true;handleInteract();}
+});
+document.addEventListener('keyup',e=>{
+  if(e.key==='ArrowUp'||e.key==='w')keys.up=0;
+  if(e.key==='ArrowDown'||e.key==='s')keys.down=0;
+  if(e.key==='ArrowLeft'||e.key==='a')keys.left=0;
+  if(e.key==='ArrowRight'||e.key==='d')keys.right=0;
+  if(e.key===' '||e.key==='Enter'||e.key==='z')actionDown=false;
+});
+function handleInteract(){
+  if(!gameStarted||gameOver)return;
+  if(dlgActive){
+    if(dlgLoading)return;
+    if(dlgTyping){skipType();return;}
+    if(dlgWaiting){if(pendingEnd){showEnd(pendingEnd);pendingEnd=null;return;}closeDlg();return;}
+    return;
+  }
+  const npc=nearNPC();
+  if(npc){sendAction(`${npc.name}に話しかける`,npc.name);return;}
+  const sp=nearSpecial();
+  if(sp==='cave'){sendAction('ドラゴンの洞窟に向かう','ナレーター');return;}
+  if(sp==='well'){sendAction('村の井戸を調べる','ナレーター');return;}
+  showText('このあたりには とくに なにもない。','ナレーター');
+}
+const MSPD=150;
+function updateMove(dt){
+  if(dlgActive||gameOver||!gameStarted)return;
+  moveTimer=Math.max(0,moveTimer-dt);
+  if(moveTimer>0)return;
+  let dx=0,dy=0,nf=player.facing;
+  if(keys.up){dy=-1;nf='up'}if(keys.down){dy=1;nf='down'}if(keys.left){dx=-1;nf='left'}if(keys.right){dx=1;nf='right'}
+  player.facing=nf;
+  if(dx||dy){const nx=player.x+dx,ny=player.y+dy;if(canMove(nx,ny)){player.x=nx;player.y=ny;player.walkFrame=(player.walkFrame+1)%8;moveTimer=MSPD;}}
+  player.px+=(player.x*TILE-player.px)*0.35;player.py+=(player.y*TILE-player.py)*0.35;
+}
+function render(){
+  ctx.fillStyle='#0c0400';ctx.fillRect(0,0,640,480);
+  if(!gameStarted)return;
+  drawMap();
+  const ents=[{isP:true,y:player.y,px:player.px,py:player.py},...npcs.map(n=>({isP:false,y:n.y,n}))].sort((a,b)=>a.y-b.y);
+  for(const e of ents){
+    if(e.isP){drawSprite(e.px,e.py,CC.player,player.facing,player.walkFrame,true);}
+    else{
+      const n=e.n;drawSprite(n.px,n.py,n.col,n.facing,n.wf,false);
+      ctx.font='10px DotGothic16';const nw=ctx.measureText(n.name).width;
+      ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(n.px+16-nw/2-3,n.py-15,nw+6,14);
+      ctx.fillStyle='#ffd700';ctx.textAlign='center';ctx.fillText(n.name,n.px+16,n.py-3);ctx.textAlign='left';
+    }
+  }
+  const npc=nearNPC(),sp=nearSpecial();
+  if((npc||sp)&&!dlgActive){
+    const hint=npc?`[スペース] ${npc.name}に はなしかける`:sp==='cave'?'[スペース] ほらあなへ いどう':'[スペース] いどを しらべる';
+    ctx.fillStyle='rgba(0,0,0,0.8)';ctx.fillRect(640/2-150,480-148,300,22);
+    ctx.fillStyle='#88ddcc';ctx.font='11px DotGothic16';ctx.textAlign='center';ctx.fillText(hint,640/2,480-133);ctx.textAlign='left';
+  }
+  ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(470,2,168,17);
+  ctx.fillStyle='#5a4828';ctx.font='9px DotGothic16';ctx.textAlign='right';
+  ctx.fillText('↑↓←→ いどう　スペース こうどう',638,14);ctx.textAlign='left';
+}
+function loop(ts){
+  const dt=ts-lastT;lastT=ts;
+  for(const n of npcs){
+    n.px+=(n.x*TILE-n.px)*0.25;n.py+=(n.y*TILE-n.py)*0.25;
+    n.pt+=dt;
+    if(n.pt>2200){n.pt=0;const nx=n.ptrl[(n.pi+1)%n.ptrl.length];if(canMove(nx.x,nx.y)){n.pi=(n.pi+1)%n.ptrl.length;n.x=nx.x;n.y=nx.y;n.wf=(n.wf+1)%8;}}
+  }
+  updateMove(dt);render();
+  if(!gameOver)requestAnimationFrame(loop);
+}
+async function startGame(){
+  const btn=document.getElementById('t-btn'),load=document.getElementById('t-load');
+  btn.disabled=true;btn.textContent='[ せかいを せいせい中... ]';load.textContent='▶ ダイスを ふっています...';
+  try{
+    const res=await fetch('/api/new-game',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const d=await res.json();
+    if(!d.sessionId)throw new Error(d.error||'エラー');
+    sessionId=d.sessionId;score=d.score;maxTurns=d.maxTurns;
+    initNPCs(d.npcNames||{});
+    document.getElementById('title').style.display='none';
+    gameStarted=true;
+    requestAnimationFrame(t=>{lastT=t;loop(t);});
+    setTimeout(()=>showText(d.intro,null),400);
+  }catch(e){load.textContent='エラー: '+e.message;btn.disabled=false;btn.textContent='[ もういちど ]';}
+}
+function showEnd(d){
+  gameOver=true;closeDlg();
+  const el=document.getElementById('end'),titleEl=document.getElementById('e-title');
+  if(d.win){titleEl.textContent=d.winType==='diplomatic'?'★ へいわを とりもどした ★':'★ ドラゴンを たおした ★';titleEl.className='win';}
+  else{titleEl.textContent='✕ クエスト しっぱい ✕';titleEl.className='lose';}
+  document.getElementById('e-score').textContent='さいしゅうスコア: '+d.score;
+  document.getElementById('e-stats').innerHTML=`つかったターン: ${d.turns} / ${d.maxTurns}<br>かべヒット数: ${wallHits}<br>`+(d.win?'ステータス: しょうり':'ステータス: はいぼく');
+  document.getElementById('e-comment').textContent=d.win?(d.winType==='diplomatic'?'あなたは たたかわずして まことの ゆうしゃと なった。':'あなたは けんを てに むらの へいわを とりもどした。'):'スキップむらは ほのおに つつまれた。まえの ゆうしゃが のこした なぞを あなたは とけなかった。';
+  el.classList.add('show');
+}
+requestAnimationFrame(t=>{lastT=t;render();});
+</script>
+</body>
+</html>
